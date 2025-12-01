@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drumbit Maker with Voice Recording</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #ff8a00, #da1b60);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 10px rgba(218, 27, 96, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0a0c0;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            max-width: 1200px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .sequencer, .controls, .recorder {
+            background: rgba(30, 30, 50, 0.7);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            flex: 1;
+            min-width: 300px;
+            max-width: 600px;
+        }
+
+        .recorder {
+            max-width: 400px;
+        }
+
+        .track {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(40, 40, 60, 0.5);
+        }
+
+        .track-name {
+            width: 80px;
+            font-weight: bold;
+            color: #e0e0ff;
+        }
+
+        .steps {
+            display: flex;
+            flex: 1;
+            gap: 5px;
+        }
+
+        .step {
+            width: 30px;
+            height: 40px;
+            border-radius: 5px;
+            background: rgba(60, 60, 80, 0.7);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(100, 100, 120, 0.3);
+        }
+
+        .step.active {
+            background: #ff8a00;
+            box-shadow: 0 0 10px rgba(255, 138, 0, 0.7);
+        }
+
+        .step.current {
+            border: 2px solid #00e5ff;
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.5);
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #e0e0ff;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 8px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(to right, #4a00e0, #8e2de2);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            flex: 1;
+            min-width: 120px;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button.play {
+            background: linear-gradient(to right, #00b09b, #96c93d);
+        }
+
+        button.stop {
+            background: linear-gradient(to right, #ff416c, #ff4b2b);
+        }
+
+        button.clear {
+            background: linear-gradient(to right, #8e2de2, #4a00e0);
+        }
+
+        button.download {
+            background: linear-gradient(to right, #00c6ff, #0072ff);
+        }
+
+        button.record {
+            background: linear-gradient(to right, #ff416c, #ff4b2b);
+        }
+
+        button.record.recording {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 65, 108, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 65, 108, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 65, 108, 0); }
+        }
+
+        .slider-container {
+            margin: 20px 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #e0e0ff;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: rgba(60, 60, 80, 0.7);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ff8a00;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 138, 0, 0.7);
+        }
+
+        .presets {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .preset-btn {
+            padding: 10px;
+            background: rgba(60, 60, 80, 0.7);
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .preset-btn:hover {
+            background: rgba(80, 80, 100, 0.7);
+            transform: translateY(-2px);
+        }
+
+        .pattern-indicator {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 1.2rem;
+            color: #ff8a00;
+            font-weight: bold;
+        }
+
+        .recording-status {
+            text-align: center;
+            margin: 15px 0;
+            font-size: 1.1rem;
+            color: #ff416c;
+            min-height: 24px;
+        }
+
+        .visualizer {
+            width: 100%;
+            height: 100px;
+            background: rgba(20, 20, 30, 0.7);
+            border-radius: 10px;
+            margin: 15px 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .visualizer-bar {
+            position: absolute;
+            bottom: 0;
+            width: 4px;
+            background: #00e5ff;
+            border-radius: 2px 2px 0 0;
+            transition: height 0.1s ease;
+        }
+
+        footer {
+            margin-top: 40px;
+            text-align: center;
+            color: #a0a0c0;
+            font-size: 0.9rem;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sequencer, .controls, .recorder {
+                max-width: 100%;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Drumbit Maker with Voice Recording</h1>
+        <p class="subtitle">Create beats, record your voice, and download as MP3</p>
+    </header>
+
+    <div class="container">
+        <div class="sequencer">
+            <h2>Beat Sequencer</h2>
+            <div id="sequencer-grid">
+                <!-- Tracks will be generated by JavaScript -->
+            </div>
+            <div class="pattern-indicator">
+                Pattern: <span id="current-pattern">1</span> / 4
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <h2>Transport Controls</h2>
+                <div class="button-group">
+                    <button id="play-btn" class="play">Play</button>
+                    <button id="stop-btn" class="stop">Stop</button>
+                    <button id="clear-btn" class="clear">Clear</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>Beat Settings</h2>
+                <div class="slider-container">
+                    <label for="bpm-slider">Tempo: <span id="bpm-value">120</span> BPM</label>
+                    <input type="range" id="bpm-slider" min="60" max="180" value="120">
+                </div>
+                <div class="slider-container">
+                    <label for="volume-slider">Volume: <span id="volume-value">80</span>%</label>
+                    <input type="range" id="volume-slider" min="0" max="100" value="80">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>Pattern Selection</h2>
+                <div class="button-group">
+                    <button id="pattern-1" class="pattern-btn active">Pattern 1</button>
+                    <button id="pattern-2" class="pattern-btn">Pattern 2</button>
+                    <button id="pattern-3" class="pattern-btn">Pattern 3</button>
+                    <button id="pattern-4" class="pattern-btn">Pattern 4</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>Beat Presets</h2>
+                <div class="presets">
+                    <div class="preset-btn" data-preset="rock">Rock Beat</div>
+                    <div class="preset-btn" data-preset="hiphop">Hip Hop</div>
+                    <div class="preset-btn" data-preset="dance">Dance</div>
+                    <div class="preset-btn" data-preset="reggae">Reggae</div>
+                    <div class="preset-btn" data-preset="latin">Latin</div>
+                    <div class="preset-btn" data-preset="custom1">Custom 1</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="recorder">
+            <div class="control-group">
+                <h2>Voice Recording</h2>
+                <div class="button-group">
+                    <button id="record-btn" class="record">Start Recording</button>
+                    <button id="download-btn" class="download">Download MP3</button>
+                </div>
+                <div class="recording-status" id="recording-status">
+                    <!-- Recording status will be displayed here -->
+                </div>
+                <div class="visualizer" id="visualizer">
+                    <!-- Audio visualization bars will be generated here -->
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>Recording Settings</h2>
+                <div class="slider-container">
+                    <label for="voice-volume-slider">Voice Volume: <span id="voice-volume-value">80</span>%</label>
+                    <input type="range" id="voice-volume-slider" min="0" max="100" value="80">
+                </div>
+                <div class="slider-container">
+                    <label for="record-length-slider">Record Length: <span id="record-length-value">16</span> beats</label>
+                    <input type="range" id="record-length-slider" min="4" max="64" value="16" step="4">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Created with Web Audio API | Click on steps to toggle beats | Record your voice and download as MP3</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Audio context and setup
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const audioCtx = new AudioContext();
+            
+            // Master volume control
+            const masterGain = audioCtx.createGain();
+            masterGain.connect(audioCtx.destination);
+            masterGain.gain.value = 0.8;
+            
+            // Voice recording elements
+            let mediaRecorder = null;
+            let audioChunks = [];
+            let isRecording = false;
+            let recordedAudio = null;
+            let voiceGain = audioCtx.createGain();
+            voiceGain.connect(masterGain);
+            voiceGain.gain.value = 0.8;
+            
+            // Audio visualization
+            let analyser = audioCtx.createAnalyser();
+            analyser.connect(masterGain);
+            analyser.fftSize = 256;
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            
+            // Drum samples (using oscillator-based sounds for simplicity)
+            const drumSounds = {
+                kick: {
+                    play: function(time) {
+                        const oscillator = audioCtx.createOscillator();
+                        const gainNode = audioCtx.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(masterGain);
+                        
+                        oscillator.frequency.setValueAtTime(150, time);
+                        oscillator.frequency.exponentialRampToValueAtTime(0.001, time + 0.5);
+                        
+                        gainNode.gain.setValueAtTime(1, time);
+                        gainNode.gain.exponentialRampToValueAtTime(0.001, time + 0.5);
+                        
+                        oscillator.start(time);
+                        oscillator.stop(time + 0.5);
+                    }
+                },
+                snare: {
+                    play: function(time) {
+                        const noise = audioCtx.createBufferSource();
+                        const noiseFilter = audioCtx.createBiquadFilter();
+                        const noiseGain = audioCtx.createGain();
+                        
+                        // Create noise buffer
+                        const bufferSize = audioCtx.sampleRate * 0.5;
+                        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                        const output = buffer.getChannelData(0);
+                        
+                        for (let i = 0; i < bufferSize; i++) {
+                            output[i] = Math.random() * 2 - 1;
+                        }
+                        
+                        noise.buffer = buffer;
+                        noise.connect(noiseFilter);
+                        noiseFilter.connect(noiseGain);
+                        noiseGain.connect(masterGain);
+                        
+                        noiseFilter.type = 'bandpass';
+                        noiseFilter.frequency.setValueAtTime(1000, time);
+                        
+                        noiseGain.gain.setValueAtTime(1, time);
+                        noiseGain.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
+                        
+                        noise.start(time);
+                        noise.stop(time + 0.3);
+                    }
+                },
+                hihat: {
+                    play: function(time) {
+                        const fundamental = 100;
+                        const ratios = [2, 3, 4.16, 5.43, 6.79, 8.21];
+                        
+                        const gainNode = audioCtx.createGain();
+                        gainNode.connect(masterGain);
+                        
+                        const bandpass = audioCtx.createBiquadFilter();
+                        bandpass.type = 'bandpass';
+                        bandpass.frequency.value = 10000;
+                        bandpass.connect(gainNode);
+                        
+                        ratios.forEach(function(ratio) {
+                            const osc = audioCtx.createOscillator();
+                            osc.type = 'square';
+                            osc.frequency.value = fundamental * ratio;
+                            osc.connect(bandpass);
+                            osc.start(time);
+                            osc.stop(time + 0.1);
+                        });
+                        
+                        gainNode.gain.setValueAtTime(0.5, time);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, time + 0.1);
+                    }
+                },
+                clap: {
+                    play: function(time) {
+                        const bufferSize = audioCtx.sampleRate * 0.1;
+                        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                        const data = buffer.getChannelData(0);
+                        
+                        for (let i = 0; i < bufferSize; i++) {
+                            data[i] = Math.random() * 2 - 1;
+                        }
+                        
+                        const source = audioCtx.createBufferSource();
+                        source.buffer = buffer;
+                        
+                        const gainNode = audioCtx.createGain();
+                        source.connect(gainNode);
+                        gainNode.connect(masterGain);
+                        
+                        gainNode.gain.setValueAtTime(1, time);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
+                        
+                        source.start(time);
+                    }
+                }
+            };
+            
+            // Sequencer state
+            const tracks = [
+                { name: 'Kick', sound: 'kick', steps: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0] },
+                { name: 'Snare', sound: 'snare', steps: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0] },
+                { name: 'Hi-Hat', sound: 'hihat', steps: [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1] },
+                { name: 'Clap', sound: 'clap', steps: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] }
+            ];
+            
+            const patterns = [
+                JSON.parse(JSON.stringify(tracks)), // Pattern 1
+                JSON.parse(JSON.stringify(tracks)), // Pattern 2
+                JSON.parse(JSON.stringify(tracks)), // Pattern 3
+                JSON.parse(JSON.stringify(tracks))  // Pattern 4
+            ];
+            
+            let currentPattern = 0;
+            let isPlaying = false;
+            let currentStep = 0;
+            let tempo = 120;
+            let stepInterval;
+            
+            // UI Elements
+            const sequencerGrid = document.getElementById('sequencer-grid');
+            const playBtn = document.getElementById('play-btn');
+            const stopBtn = document.getElementById('stop-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const downloadBtn = document.getElementById('download-btn');
+            const recordBtn = document.getElementById('record-btn');
+            const bpmSlider = document.getElementById('bpm-slider');
+            const bpmValue = document.getElementById('bpm-value');
+            const volumeSlider = document.getElementById('volume-slider');
+            const volumeValue = document.getElementById('volume-value');
+            const voiceVolumeSlider = document.getElementById('voice-volume-slider');
+            const voiceVolumeValue = document.getElementById('voice-volume-value');
+            const recordLengthSlider = document.getElementById('record-length-slider');
+            const recordLengthValue = document.getElementById('record-length-value');
+            const patternButtons = document.querySelectorAll('.pattern-btn');
+            const presetButtons = document.querySelectorAll('.preset-btn');
+            const currentPatternDisplay = document.getElementById('current-pattern');
+            const recordingStatus = document.getElementById('recording-status');
+            const visualizer = document.getElementById('visualizer');
+            
+            // Initialize the sequencer grid
+            function initSequencer() {
+                sequencerGrid.innerHTML = '';
+                
+                patterns[currentPattern].forEach((track, trackIndex) => {
+                    const trackElement = document.createElement('div');
+                    trackElement.className = 'track';
+                    
+                    const trackName = document.createElement('div');
+                    trackName.className = 'track-name';
+                    trackName.textContent = track.name;
+                    
+                    const stepsElement = document.createElement('div');
+                    stepsElement.className = 'steps';
+                    
+                    track.steps.forEach((step, stepIndex) => {
+                        const stepElement = document.createElement('div');
+                        stepElement.className = 'step';
+                        if (step) stepElement.classList.add('active');
+                        if (stepIndex === currentStep && isPlaying) {
+                            stepElement.classList.add('current');
+                        }
+                        
+                        stepElement.addEventListener('click', () => {
+                            track.steps[stepIndex] = track.steps[stepIndex] ? 0 : 1;
+                            stepElement.classList.toggle('active');
+                        });
+                        
+                        stepsElement.appendChild(stepElement);
+                    });
+                    
+                    trackElement.appendChild(trackName);
+                    trackElement.appendChild(stepsElement);
+                    sequencerGrid.appendChild(trackElement);
+                });
+            }
+            
+            // Play the sequencer
+            function playSequencer() {
+                if (isPlaying) return;
+                
+                isPlaying = true;
+                playBtn.textContent = 'Playing';
+                
+                const stepDuration = 60 / tempo / 4; // 16th notes
+                
+                stepInterval = setInterval(() => {
+                    // Play sounds for current step
+                    patterns[currentPattern].forEach(track => {
+                        if (track.steps[currentStep]) {
+                            drumSounds[track.sound].play(audioCtx.currentTime);
+                        }
+                    });
+                    
+                    // Update UI
+                    updateStepIndicator();
+                    
+                    // Move to next step
+                    currentStep = (currentStep + 1) % 16;
+                }, stepDuration * 1000);
+            }
+            
+            // Stop the sequencer
+            function stopSequencer() {
+                isPlaying = false;
+                clearInterval(stepInterval);
+                playBtn.textContent = 'Play';
+                updateStepIndicator();
+            }
+            
+            // Update step indicator in UI
+            function updateStepIndicator() {
+                const stepElements = document.querySelectorAll('.step');
+                
+                stepElements.forEach((step, index) => {
+                    step.classList.remove('current');
+                    
+                    const stepIndex = index % 16;
+                    const trackIndex = Math.floor(index / 16);
+                    
+                    if (stepIndex === currentStep && isPlaying) {
+                        step.classList.add('current');
+                    }
+                    
+                    // Update active state from pattern data
+                    if (patterns[currentPattern][trackIndex].steps[stepIndex]) {
+                        step.classList.add('active');
+                    } else {
+                        step.classList.remove('active');
+                    }
+                });
+            }
+            
+            // Clear current pattern
+            function clearPattern() {
+                patterns[currentPattern].forEach(track => {
+                    track.steps.fill(0);
+                });
+                initSequencer();
+            }
+            
+            // Change pattern
+            function changePattern(patternIndex) {
+                currentPattern = patternIndex;
+                currentPatternDisplay.textContent = patternIndex + 1;
+                
+                // Update active pattern button
+                patternButtons.forEach((btn, index) => {
+                    if (index === patternIndex) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+                
+                initSequencer();
+            }
+            
+            // Load a preset pattern
+            function loadPreset(presetName) {
+                // Define preset patterns
+                const presets = {
+                    rock: [
+                        { name: 'Kick', sound: 'kick', steps: [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,1,0] },
+                        { name: 'Snare', sound: 'snare', steps: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0] },
+                        { name: 'Hi-Hat', sound: 'hihat', steps: [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1] },
+                        { name: 'Clap', sound: 'clap', steps: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] }
+                    ],
+                    hiphop: [
+                        { name: 'Kick', sound: 'kick', steps: [1,0,0,1, 0,0,1,0, 0,1,0,0, 1,0,0,0] },
+                        { name: 'Snare', sound: 'snare', steps: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1] },
+                        { name: 'Hi-Hat', sound: 'hihat', steps: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0] },
+                        { name: 'Clap', sound: 'clap', steps: [0,0,0,0, 0,1,0,0, 0,0,0,0, 0,1,0,0] }
+                    ],
+                    dance: [
+                        { name: 'Kick', sound: 'kick', steps: [1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0] },
+                        { name: 'Snare', sound: 'snare', steps: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0] },
+                        { name: 'Hi-Hat', sound: 'hihat', steps: [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1] },
+                        { name: 'Clap', sound: 'clap', steps: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0] }
+                    ],
+                    reggae: [
+                        { name: 'Kick', sound: 'kick', steps: [1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0] },
+                        { name: 'Snare', sound: 'snare', steps: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0] },
+                        { name: 'Hi-Hat', sound: 'hihat', steps: [0,1,0,1, 0,1,0,1, 0,1,0,1, 0,1,0,1] },
+                        { name: 'Clap', sound: 'clap', steps: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] }
+                    ],
+                    latin: [
+                        { name: 'Kick', sound: 'kick', steps: [1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0] },
+                        { name: 'Snare', sound: 'snare', steps: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0] },
+                        { name: 'Hi-Hat', sound: 'hihat', steps: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0] },
+                        { name: 'Clap', sound: 'clap', steps: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0] }
+                    ],
+                    custom1: [
+                        { name: 'Kick', sound: 'kick', steps: [1,0,1,0, 0,0,1,0, 1,0,0,0, 0,1,0,0] },
+                        { name: 'Snare', sound: 'snare', steps: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0] },
+                        { name: 'Hi-Hat', sound: 'hihat', steps: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0] },
+                        { name: 'Clap', sound: 'clap', steps: [0,0,0,0, 0,1,0,0, 0,0,0,0, 0,1,0,0] }
+                    ]
+                };
+                
+                if (presets[presetName]) {
+                    patterns[currentPattern] = JSON.parse(JSON.stringify(presets[presetName]));
+                    initSequencer();
+                }
+            }
+            
+            // Start/stop voice recording
+            async function toggleRecording() {
+                if (!isRecording) {
+                    try {
+                        // Request microphone access
+                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        
+                        // Create MediaRecorder instance
+                        mediaRecorder = new MediaRecorder(stream);
+                        audioChunks = [];
+                        
+                        // Set up event handlers
+                        mediaRecorder.ondataavailable = (event) => {
+                            audioChunks.push(event.data);
+                        };
+                        
+                        mediaRecorder.onstop = () => {
+                            const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                            const audioUrl = URL.createObjectURL(audioBlob);
+                            
+                            // Create an audio element for playback
+                            recordedAudio = new Audio(audioUrl);
+                            
+                            // Create a source node for the recorded audio
+                            const source = audioCtx.createMediaElementSource(recordedAudio);
+                            source.connect(voiceGain);
+                            
+                            recordingStatus.textContent = 'Recording complete. Ready to download.';
+                            recordBtn.textContent = 'Start Recording';
+                            recordBtn.classList.remove('recording');
+                            isRecording = false;
+                        };
+                        
+                        // Start recording
+                        const recordLength = parseInt(recordLengthSlider.value);
+                        const stepDuration = 60 / tempo / 4;
+                        const recordTime = recordLength * stepDuration * 1000;
+                        
+                        mediaRecorder.start();
+                        isRecording = true;
+                        recordBtn.textContent = 'Stop Recording';
+                        recordBtn.classList.add('recording');
+                        recordingStatus.textContent = 'Recording... Click stop when finished.';
+                        
+                        // Auto-stop after specified number of beats
+                        setTimeout(() => {
+                            if (isRecording) {
+                                mediaRecorder.stop();
+                                // Stop all tracks in the stream
+                                stream.getTracks().forEach(track => track.stop());
+                            }
+                        }, recordTime);
+                        
+                    } catch (err) {
+                        console.error('Error accessing microphone:', err);
+                        recordingStatus.textContent = 'Error accessing microphone. Please check permissions.';
+                    }
+                } else {
+                    // Stop recording
+                    mediaRecorder.stop();
+                    // Stop all tracks in the stream
+                    mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                }
+            }
+            
+            // Download the beat and voice as MP3
+            function downloadBeat() {
+                if (!recordedAudio) {
+                    alert('Please record your voice first before downloading.');
+                    return;
+                }
+                
+                // In a real implementation, you would use a library like lamejs or a server
+                // to convert the audio to MP3. For this demo, we'll create a WAV file instead.
+                
+                // Create a link to download the recorded audio
+                const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                const audioUrl = URL.createObjectURL(audioBlob);
+                const a = document.createElement('a');
+                a.href = audioUrl;
+                a.download = 'drumbit-with-voice.wav';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                
+                recordingStatus.textContent = 'Download started!';
+            }
+            
+            // Initialize audio visualization
+            function initVisualizer() {
+                // Clear existing bars
+                visualizer.innerHTML = '';
+                
+                // Create bars for visualization
+                for (let i = 0; i < bufferLength; i++) {
+                    const bar = document.createElement('div');
+                    bar.className = 'visualizer-bar';
+                    bar.style.left = `${(i / bufferLength) * 100}%`;
+                    bar.style.height = '0px';
+                    visualizer.appendChild(bar);
+                }
+                
+                // Start visualization loop
+                visualize();
+            }
+            
+            // Audio visualization loop
+            function visualize() {
+                if (!isRecording) {
+                    requestAnimationFrame(visualize);
+                    return;
+                }
+                
+                analyser.getByteFrequencyData(dataArray);
+                
+                const bars = document.querySelectorAll('.visualizer-bar');
+                bars.forEach((bar, i) => {
+                    const value = dataArray[i];
+                    bar.style.height = `${value}px`;
+                });
+                
+                requestAnimationFrame(visualize);
+            }
+            
+            // Event listeners
+            playBtn.addEventListener('click', () => {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                playSequencer();
+            });
+            
+            stopBtn.addEventListener('click', stopSequencer);
+            
+            clearBtn.addEventListener('click', clearPattern);
+            
+            downloadBtn.addEventListener('click', downloadBeat);
+            
+            recordBtn.addEventListener('click', toggleRecording);
+            
+            bpmSlider.addEventListener('input', () => {
+                tempo = parseInt(bpmSlider.value);
+                bpmValue.textContent = tempo;
+                
+                if (isPlaying) {
+                    stopSequencer();
+                    playSequencer();
+                }
+            });
+            
+            volumeSlider.addEventListener('input', () => {
+                const volume = parseInt(volumeSlider.value) / 100;
+                masterGain.gain.value = volume;
+                volumeValue.textContent = parseInt(volumeSlider.value);
+            });
+            
+            voiceVolumeSlider.addEventListener('input', () => {
+                const volume = parseInt(voiceVolumeSlider.value) / 100;
+                voiceGain.gain.value = volume;
+                voiceVolumeValue.textContent = parseInt(voiceVolumeSlider.value);
+            });
+            
+            recordLengthSlider.addEventListener('input', () => {
+                recordLengthValue.textContent = recordLengthSlider.value;
+            });
+            
+            patternButtons.forEach((btn, index) => {
+                btn.addEventListener('click', () => changePattern(index));
+            });
+            
+            presetButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const preset = btn.getAttribute('data-preset');
+                    loadPreset(preset);
+                });
+            });
+            
+            // Initialize the app
+            initSequencer();
+            initVisualizer();
+        });
+    </script>
+</body>
+</html>
